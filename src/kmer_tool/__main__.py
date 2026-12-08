@@ -2,6 +2,7 @@
 import argparse
 import json
 from pathlib import Path
+import gzip
 
 from .counter import count_kmers
 
@@ -13,18 +14,34 @@ def main():
     args = parser.parse_args()
     if args.k < 1:
         parser.error("k must be positive")
-    # Plain ASCII DNA, optionally wrapped in lines. This is not FASTA/FASTQ.
-    text = "".join(args.input.read_text(encoding="ascii").split())
-    if set(text) - set("ACGT"):
-        parser.error("input must contain uppercase A/C/G/T and whitespace only")
-    counts = count_kmers(text, args.k)
-    if type(counts) is not dict or any(
-        type(key) is not str or len(key) != args.k or set(key) - set("ACGT")
-        or type(value) is not int or value <= 0
-        for key, value in counts.items()
-    ):
-        raise ValueError("return a dictionary of observed k-mers to positive integer counts")
-    print(json.dumps(counts, separators=(",", ":")))
+
+    counts = {} # if you are using direct addressing, you'll want to change this to a list
+    # Read fastq
+    with gzip.open(args.input, "rt") as handle:
+        # Read first line
+        header = handle.readline().strip()
+
+        # While there is more data to process
+        while header:
+            # first line is sequence, which we need
+            seq = handle.readline().strip()
+            # then skip a plus sign
+            handle.readline()
+            # then skip the scores
+            handle.readline()
+
+            if set(seq) - set("ACGTN"):
+                exit("input must contain uppercase A/C/G/T, N, and whitespace only")
+
+            print(f"ID: {header[1:]} | Length: {len(seq)}")
+
+            counts += count_kmers(seq, args.k)
+
+            # read the next line
+            header = handle.readline().strip()
+
+    # You probably don't want to print them! Think about what we want to do with these counts.
+    print(counts)
 
 
 if __name__ == "__main__":
