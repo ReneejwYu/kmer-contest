@@ -1,4 +1,4 @@
-"""Standard contest interface. Keep this file unchanged."""
+"""Standard interface. You will likely need to tweak this to develop your final application"""
 import argparse
 import json
 from pathlib import Path
