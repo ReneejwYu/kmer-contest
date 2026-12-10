@@ -35,9 +35,8 @@ def main():
 
             print(f"ID: {header[1:]} | Length: {len(seq)}")
 
-            for kmer, count in count_kmers(seq, args.k).items():
-                counts[kmer] = counts.get(kmer, 0) + count
-
+            counts += count_kmers(seq, args.k)
+            
             # read the next line
             header = handle.readline().strip()
 
