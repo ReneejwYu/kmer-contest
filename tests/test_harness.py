@@ -94,7 +94,9 @@ class HarnessTests(unittest.TestCase):
         import shutil
         canonical = Path(__file__).resolve().parents[1] / 'src/kmer_tool'
         shutil.copyfile(canonical / '__main__.py', self.package / '__main__.py')
-        shutil.copyfile(canonical / 'counter.py', self.package / 'counter.py')
+        (self.package / 'counter.py').write_text(
+            'def count_kmers(text, k):\n'
+            '    raise NotImplementedError\n')
         env = os.environ.copy()
         env['PYTHONPATH'] = str(self.submission / 'src')
         dna = self.root / 'dna.txt'
