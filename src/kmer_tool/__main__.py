@@ -15,7 +15,7 @@ def main():
     if args.k < 1:
         parser.error("k must be positive")
 
-    counts = {} # if you are using direct addressing, you'll want to change this to a list
+    counts = [] # if you are using direct addressing, you'll want to change this to a list
     # Read fastq
     with gzip.open(args.input, "rt") as handle:
         # Read first line
