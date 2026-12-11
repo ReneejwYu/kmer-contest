@@ -3,7 +3,6 @@ import argparse
 import json
 from pathlib import Path
 import gzip
-import sys
 
 from .counter import count_kmers
 
@@ -34,7 +33,7 @@ def main():
             if set(seq) - set("ACGTN"):
                 exit("input must contain uppercase A/C/G/T, N, and whitespace only")
 
-            print(f"ID: {header[1:]} | Length: {len(seq)}", file=sys.stderr)
+            #print(f"ID: {header[1:]} | Length: {len(seq)}")
 
             for kmer, count in count_kmers(seq, args.k).items():
                 counts[kmer] = counts.get(kmer, 0) + count
