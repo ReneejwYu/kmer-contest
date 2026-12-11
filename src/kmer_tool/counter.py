@@ -6,11 +6,8 @@ def count_kmers(text: str, k: int) -> dict[str, int]:
     Reverse complements are counted separately.
     """
     freqDic = {}
-    for i in range(len(text)- k + 1):
+    for i in range(len(text) - k + 1):
         pattern = text[i:i+k]
-        if pattern not in freqDic:
-            freqDic[pattern] = 1
-        else:
-            freqDic[pattern] += 1
+        freqDic[pattern] = freqDic.get(pattern, 0) + 1
 
     return freqDic
