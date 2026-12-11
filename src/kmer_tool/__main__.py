@@ -10,8 +10,8 @@ from concurrent.futures import ProcessPoolExecutor, wait, FIRST_COMPLETED
 from .counter import count_kmers
 
 # Setting
-NUM_WORKERS = 6
-BATCH_SIZE = 5000
+NUM_WORKERS = 4
+BATCH_SIZE = 10000
 
 #Count k-mers across a batch of reads.
 def count_batch(sequences: list[str], k: int) -> dict[str, int]:
