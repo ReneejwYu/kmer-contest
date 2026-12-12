@@ -11,7 +11,7 @@ from .counter import count_kmers
 
 # Setting
 NUM_WORKERS = 4
-BATCH_SIZE = 10000
+BATCH_SIZE = 50000
 
 #Count k-mers across a batch of reads.
 def count_batch(sequences: list[str], k: int) -> dict[str, int]:
