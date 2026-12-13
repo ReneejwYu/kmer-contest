@@ -10,8 +10,11 @@ from concurrent.futures import ProcessPoolExecutor, wait, FIRST_COMPLETED
 from .counter import count_kmers
 
 # Setting
-NUM_WORKERS = 2
-BATCH_SIZE = 50000
+def get_config(k):
+    if k <= 13:
+        return 4, 100000
+    else:
+        return 2, 50000
 
 
 #Add a worker's partial counts to the total counts.
@@ -27,6 +30,8 @@ def main():
     args = parser.parse_args()
     if args.k < 1:
         parser.error("k must be positive")
+
+    NUM_WORKERS, BATCH_SIZE = get_config(args.k)
 
     counts = {} # if you are using direct addressing, you'll want to change this to a list
     batch = []
