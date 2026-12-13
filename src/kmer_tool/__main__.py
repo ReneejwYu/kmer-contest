@@ -11,7 +11,7 @@ from .counter import count_kmers
 
 # Setting
 NUM_WORKERS = 4
-BATCH_SIZE = 50000
+BATCH_SIZE = 10000
 
 
 #Add a worker's partial counts to the total counts.
