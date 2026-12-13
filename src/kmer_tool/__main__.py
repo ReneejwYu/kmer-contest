@@ -11,10 +11,10 @@ from .counter import count_kmers
 
 # Setting
 def get_config(k):
-    if k <= 13:
+    if k <= 11:
         return 4, 100000
-    else:
-        return 2, 50000
+    elif k <= 16:
+        return 2, 5000
 
 
 #Add a worker's partial counts to the total counts.
