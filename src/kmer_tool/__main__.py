@@ -10,7 +10,7 @@ from concurrent.futures import ProcessPoolExecutor, wait, FIRST_COMPLETED
 from .counter import count_kmers
 
 # Setting
-NUM_WORKERS = 4
+NUM_WORKERS = 2
 BATCH_SIZE = 100000
 
 
