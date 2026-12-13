@@ -3,11 +3,13 @@ import argparse
 import json
 from pathlib import Path
 import gzip
+from collections import Counter
+
 
 #things needed for parallel programming
 from concurrent.futures import ProcessPoolExecutor, wait, FIRST_COMPLETED
 
-from .counter import count_kmers
+from .counter import count_kmers,decode_kmer
 
 # Setting
 NUM_WORKERS = 4
@@ -28,7 +30,7 @@ def main():
     if args.k < 1:
         parser.error("k must be positive")
 
-    counts = {} # if you are using direct addressing, you'll want to change this to a list
+    counts = Counter()
     batch = []
 
     # Parallel k-mer counting
@@ -51,11 +53,6 @@ def main():
                 # then skip the scores
                 handle.readline()
 
-                if set(seq) - set("ACGTN"):
-                    raise ValueError(
-                        "input must contain uppercase A/C/G/T, N, and whitespace only"
-                    )
-
                 batch.append(seq)
 
                 # Submit a batch when it reaches the fixed batch size.
@@ -69,7 +66,7 @@ def main():
                         done, pending = wait(pending, return_when=FIRST_COMPLETED)
 
                         for future in done:
-                            merge_counts(counts, future.result())
+                            counts.update(future.result())
                 
                 header = handle.readline().strip()
 
@@ -85,7 +82,8 @@ def main():
             for future in done:
                 merge_counts(counts, future.result())
 
-    print(json.dumps(counts))
+    decoded = {decode_kmer(kmer_int, args.k): count for kmer_int, count in counts.items()}
+    print(json.dumps(decoded))
 
 
 
