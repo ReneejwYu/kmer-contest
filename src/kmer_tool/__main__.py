@@ -13,15 +13,6 @@ from .counter import count_kmers
 NUM_WORKERS = 4
 BATCH_SIZE = 50000
 
-#Count k-mers across a batch of reads.
-def count_batch(sequences: list[str], k: int) -> dict[str, int]:
-    batch_counts = {}
-
-    for seq in sequences:
-        for kmer, count in count_kmers(seq, k).items():
-            batch_counts[kmer] = batch_counts.get(kmer, 0) + count
-
-    return batch_counts
 
 #Add a worker's partial counts to the total counts.
 def merge_counts(total: dict[str, int], partial: dict[str, int]) -> None:
@@ -69,7 +60,7 @@ def main():
 
                 # Submit a batch when it reaches the fixed batch size.
                 if len(batch) >= BATCH_SIZE:
-                    future = executor.submit(count_batch, batch, args.k)
+                    future = executor.submit(count_kmers, batch, args.k)
                     pending.add(future)
                     batch = []
 
@@ -84,7 +75,7 @@ def main():
 
         # Submit any remaining reads.
         if batch:
-            future = executor.submit(count_batch, batch, args.k)
+            future = executor.submit(count_kmers, batch, args.k)
             pending.add(future)
 
         # Collect all remaining worker results.
