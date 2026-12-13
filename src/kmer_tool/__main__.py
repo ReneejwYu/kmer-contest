@@ -14,6 +14,8 @@ def get_config(k):
     if k <= 11:
         return 4, 100000
     elif k <= 16:
+        return 4, 5000
+    else:
         return 2, 5000
 
 
