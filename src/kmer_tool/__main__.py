@@ -17,18 +17,15 @@ NUM_WORKERS = 4
 BATCH_SIZE = 50000
 
 
-def merge_counts(total: dict[str, int],
-                 partial: dict[str, int]) -> None:
+def merge_counts(total, partial):
 
-    # Faster first merge
     if not total:
-        total.update(partial)
-        return
-
-    get = total.get
+        return partial
 
     for kmer, count in partial.items():
-        total[kmer] = get(kmer, 0) + count
+        total[kmer] = total.get(kmer, 0) + count
+
+    return total
 
 
 def main():
@@ -44,8 +41,12 @@ def main():
     if args.k < 1:
         parser.error("k must be positive")
 
-    # Smaller batches for larger k
-    batch_size = BATCH_SIZE if args.k <= 11 else 20000
+    if args.k <= 11:
+        batch_size = 50000
+    elif args.k <= 13:
+        batch_size = 10000
+    else:
+        batch_size = 5000
 
     counts = {}
     batch = []
@@ -94,7 +95,7 @@ def main():
                         # Release completed results sooner
                         while done:
                             future = done.pop()
-                            merge_counts(counts, future.result())
+                            counts = merge_counts(counts, future.result())
                             del future
 
                 header = handle.readline().strip()
@@ -114,7 +115,7 @@ def main():
 
             while done:
                 future = done.pop()
-                merge_counts(counts, future.result())
+                counts = merge_counts(counts, future.result())
                 del future
 
     # Avoid creating one enormous JSON string
