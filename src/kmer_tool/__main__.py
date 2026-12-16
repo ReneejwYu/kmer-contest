@@ -35,15 +35,13 @@ def main():
 
     parser.add_argument("--input", required=True, type=Path)
     parser.add_argument("--k", required=True, type=int)
-    parser.add_argument("--workers", type=int, default=NUM_WORKERS)
-    parser.add_argument( "--batch-size",type=int)
     args = parser.parse_args()
 
     if args.k < 1:
         parser.error("k must be positive")
 
     if args.k <= 11:
-        batch_size = 50000
+        batch_size = 100000
     elif args.k <= 13:
         batch_size = 10000
     else:
