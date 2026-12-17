@@ -1,10 +1,4 @@
 def count_kmers(reads: list[str], k: int) -> dict[str, int]:
-    """Count overlapping, case-sensitive k-mers in uppercase DNA text.
-
-    Return only observed k-mers with positive integer counts. Return an empty
-    dictionary if k exceeds len(text). The CLI guarantees k >= 1 and A/C/G/T/N input.
-    Reverse complements are counted separately.
-    """
 
     freqDic = {}
     get = freqDic.get
@@ -15,3 +9,18 @@ def count_kmers(reads: list[str], k: int) -> dict[str, int]:
             freqDic[pattern] = get(pattern, 0) + 1
 
     return freqDic
+
+
+def merge_counts(dict1, dict2):
+    """Merge two frequency dictionaries."""
+
+    # Always merge the smaller dictionary into the larger one
+    if len(dict1) < len(dict2):
+        dict1, dict2 = dict2, dict1
+
+    get = dict1.get
+
+    for kmer, count in dict2.items():
+        dict1[kmer] = get(kmer, 0) + count
+
+    return dict1
