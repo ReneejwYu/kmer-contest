@@ -1,67 +1,45 @@
 import argparse
 import json
 import sys
+from pathlib import Path
 import gzip
 
-from pathlib import Path
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import (
+    ProcessPoolExecutor,
+    wait,
+    FIRST_COMPLETED
+)
 
-from .counter import count_kmers, merge_counts
+from .counter import count_kmers
 
 
 NUM_WORKERS = 4
+BATCH_SIZE = 50000
 
 
-def parallel_merge(dictionaries, executor):
-    """Merge dictionaries using parallel tree reduction."""
+def merge_counts(total, partial):
 
-    while len(dictionaries) > 1:
+    if not total:
+        return partial
 
-        futures = []
-        remaining = []
+    for kmer, count in partial.items():
+        total[kmer] = total.get(kmer, 0) + count
 
-        # Merge dictionaries in pairs
-        for i in range(0, len(dictionaries) - 1, 2):
-
-            future = executor.submit(
-                merge_counts,
-                dictionaries[i],
-                dictionaries[i + 1]
-            )
-
-            futures.append(future)
-
-        # Keep the last dictionary if the number is odd
-        if len(dictionaries) % 2 == 1:
-            remaining.append(dictionaries[-1])
-
-        # Release references to submitted dictionaries
-        dictionaries.clear()
-
-        # Collect merged dictionaries
-        for future in futures:
-            remaining.append(future.result())
-
-        dictionaries = remaining
-
-    return dictionaries[0] if dictionaries else {}
+    return total
 
 
 def main():
-
     parser = argparse.ArgumentParser(
         description="Count overlapping DNA k-mers"
     )
 
     parser.add_argument("--input", required=True, type=Path)
     parser.add_argument("--k", required=True, type=int)
-
     args = parser.parse_args()
 
     if args.k < 1:
         parser.error("k must be positive")
 
-    # Keep your existing adaptive batch sizes
     if args.k <= 11:
         batch_size = 100000
     elif args.k <= 13:
@@ -71,11 +49,12 @@ def main():
 
     counts = {}
     batch = []
-    pending = []
 
     with ProcessPoolExecutor(
         max_workers=NUM_WORKERS
     ) as executor:
+
+        pending = set()
 
         with gzip.open(args.input, "rt") as handle:
 
@@ -84,72 +63,61 @@ def main():
             while header:
 
                 seq = handle.readline().strip()
-
                 handle.readline()
                 handle.readline()
 
                 if set(seq) - set("ACGTN"):
                     raise ValueError(
-                        "Input must contain uppercase A/C/G/T/N"
+                        "input must contain uppercase "
+                        "A/C/G/T, N, and whitespace only"
                     )
 
                 batch.append(seq)
 
                 if len(batch) >= batch_size:
 
-                    pending.append(
-                        executor.submit(
-                            count_kmers, batch, args.k
-                        )
+                    future = executor.submit(
+                        count_kmers, batch, args.k
                     )
 
+                    pending.add(future)
                     batch = []
 
-                    # Collect four completed batches
+                    # Reduce outstanding tasks
                     if len(pending) >= NUM_WORKERS:
 
-                        dictionaries = [
-                            future.result()
-                            for future in pending
-                        ]
-
-                        pending.clear()
-
-                        # Parallel tree reduction
-                        merged = parallel_merge(
-                            dictionaries, executor
+                        done, pending = wait(
+                            pending,
+                            return_when=FIRST_COMPLETED
                         )
 
-                        # Update global dictionary
-                        counts = merge_counts(counts, merged)
-                        del merged
+                        # Release completed results sooner
+                        while done:
+                            future = done.pop()
+                            counts = merge_counts(counts, future.result())
+                            del future
 
-                header = handle.readline()
+                header = handle.readline().strip()
 
-        # Submit remaining reads
         if batch:
-            pending.append(
-                executor.submit(
-                    count_kmers, batch, args.k
-                )
+            future = executor.submit(
+                count_kmers, batch, args.k
+            )
+            pending.add(future)
+
+        while pending:
+
+            done, pending = wait(
+                pending,
+                return_when=FIRST_COMPLETED
             )
 
-        # Merge remaining results
-        if pending:
+            while done:
+                future = done.pop()
+                counts = merge_counts(counts, future.result())
+                del future
 
-            dictionaries = [
-                future.result()
-                for future in pending
-            ]
-
-            pending.clear()
-
-            merged = parallel_merge(
-                dictionaries, executor
-            )
-
-            counts = merge_counts(counts, merged)
-
+    # Avoid creating one enormous JSON string
     json.dump(counts, sys.stdout)
     print()
 
